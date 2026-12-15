@@ -201,7 +201,7 @@ The file stores **internal units**. These are not the `dsc` API units in
 | Length / coordinate | scene unit (su) = 0.1 mm | mm | mm = su / 10 |
 | Plan axes | X right, **Y down**, Z up | X right, Y up, Z up | point: (x/10, −y/10, z/10); direction: negate Y |
 | `Rotation` (Euler, radians) | (rx, ry, rz) | degrees | (−deg rx, deg ry, −deg rz) |
-| Arc angles (`StartAngle`, `EndAngle`) | radians; arc point = `Center + r·(cos θ, −sin θ)` in stored (Y-down) axes, so θ runs counter-clockwise on plan | degrees | see note |
+| Arc angles (`StartAngle`, `EndAngle`) | radians; arc point = `Center + r·(cos θ, −sin θ)` in stored (Y-down) axes, so θ runs counter-clockwise on plan | degrees | deg, no sign change |
 | Pan/tilt and schema `Angle` quantities | radians | degrees | deg, no sign change |
 | `CameraYaw`, `CameraPitch` | degrees | degrees | none |
 | Polyline `Bulges` | bulge factor | bulge factor | negate |
@@ -224,8 +224,7 @@ The file stores **internal units**. These are not the `dsc` API units in
   - `LeaderBend`: su in the leader's chord frame (x along the chord, y across it)
   - radians: `LightingDevice` `PanMin`, `PanMax`, `TiltMin`, `TiltMax`
 - *Arc angles:* θ is the usual counter-clockwise plan angle, so the public
-  value is +deg θ. The `dsc` API currently reports `StartAngle`/`EndAngle` as
-  −deg; that is a known API bug. Derive arc geometry from the formula above.
+  value is +deg θ, with no sign change.
 - *`DimLineAngle`:* the measurement direction is `(cos θ, sin θ)` in stored
   Y-down axes, so a positive value turns clockwise on plan; public = −deg θ.
 - *Text size:* `FontSize` is in points. On the model, 1 pt = 254 su (25.4 mm,
