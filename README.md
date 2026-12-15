@@ -226,6 +226,9 @@ and it appears in the Scripts menu.
 - [docs/guides/](docs/guides/) has guides on plugins, batch scripts, reading imported
   drawings, performance, and connecting an AI client over MCP.
 - [docs/llms.txt](docs/llms.txt) is an index for AI assistants.
+- [file-format/](file-format/README.md) documents the native `.DSC` project file
+  (a SQLite database): schema, encoding, units and rules for reading or editing it
+  outside the app.
 - [stubs/dsc.pyi](stubs/dsc.pyi) is a type stub. Point your editor at `stubs/` for
   autocomplete (this repo's `pyproject.toml` already does that for Pyright and Pylance).
 

@@ -48,3 +48,4 @@ Start: `import dsc; doc = dsc.doc(); doc.objects(type="Line")`.
 - [guides/showing-your-work.md](guides/showing-your-work.md): AI agents - keep the user's view on what you are doing (auto-focus, dsc.ui.focus)
 - [guides/](guides/): writing scripts and plugins
 - [examples/](examples/): annotated example scripts
+- [../file-format/README.md](../file-format/README.md): the native .DSC project file (SQLite): schema, payload encoding, stored units, rules for editing outside the app
