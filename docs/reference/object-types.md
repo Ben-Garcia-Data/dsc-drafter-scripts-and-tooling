@@ -22,6 +22,15 @@ Attributes of every drawing object type, read with `obj["Name"]` and written wit
 | `AttributeOverrides` |  | String |  |
 | `BlockColor` |  | Int |  |
 | `BlockColorInherited` |  | Bool |  |
+| `CsgRole` |  | Int |  |
+| `FillOverride` |  | Bool |  |
+| `FillColor` | colour | Int |  |
+| `UseClassFillColor` |  | Bool |  |
+| `StrokeOverride` |  | Bool |  |
+| `StrokeColor` | colour | Int |  |
+| `UseClassStrokeColor` |  | Bool |  |
+| `StrokeWidthOverride` |  | Bool |  |
+| `StrokeWidth` |  | Float |  |
 
 ## Annotation
 
@@ -44,14 +53,14 @@ Attributes of every drawing object type, read with `obj["Name"]` and written wit
 | `LeaderObjectEnd` |  | Int |  |
 | `LeaderTagEnd` |  | Int |  |
 | `LeaderTagAttach` |  | Int |  |
-| `LeaderShoulder` |  | Float |  |
-| `LeaderBend` |  | Vector |  |
-| `LeaderMarkerSize` |  | Float |  |
+| `LeaderShoulder` | mm | Float |  |
+| `LeaderBend` | mm | Vector |  |
+| `LeaderMarkerSize` | mm | Float |  |
 | `LeaderAutoHide` |  | Bool |  |
 | `LeaderStrokeColor` | colour | Int |  |
 | `LeaderStrokeWidth` |  | Float |  |
 | `LeaderStrokeStyle` |  | Int |  |
-| `LeaderObjectGap` |  | Float |  |
+| `LeaderObjectGap` | mm | Float |  |
 | `Text` |  | String |  |
 | `Shape` |  | Int |  |
 | `TextHeight` | mm | Float |  |
@@ -63,6 +72,10 @@ Attributes of every drawing object type, read with `obj["Name"]` and written wit
 | `BorderColor` | colour | Int |  |
 | `FillColor` | colour | Int |  |
 | `FillOpacity` |  | Float |  |
+| `TargetObject` |  | Link |  |
+| `TargetViewport` |  | Link |  |
+| `TargetAttach` |  | Vector |  |
+| `AnnotationAsset` |  | Link |  |
 
 ## Arc
 
@@ -140,6 +153,7 @@ Attributes of every drawing object type, read with `obj["Name"]` and written wit
 | `Representation2D` |  | Int |  |
 | `SymbolAsset` |  | Link |  |
 | `Model3DAssetId` |  | String |  |
+| `DefinitionAsset` |  | Link |  |
 
 ## Circle
 
@@ -335,17 +349,17 @@ Attributes of every drawing object type, read with `obj["Name"]` and written wit
 | `AttachParent` |  | Link |  |
 | `ParentAsset` |  | Link |  |
 | `Children` |  | LinkList |  |
-| `LeaderShape` |  | Int |  |
-| `LeaderObjectEnd` |  | Int |  |
-| `LeaderTagEnd` |  | Int |  |
+| `LeaderShape` |  | Int | Options: Straight, Elbow, Curved |
+| `LeaderObjectEnd` |  | Int | Options: No marker, Filled arrow, Open arrow, Dot, Tick |
+| `LeaderTagEnd` |  | Int | Options: No marker, Filled arrow, Open arrow, Dot, Tick |
 | `LeaderTagAttach` |  | Int |  |
 | `LeaderShoulder` | mm | Float |  |
-| `LeaderBend` |  | Vector |  |
+| `LeaderBend` | mm | Vector |  |
 | `LeaderMarkerSize` | mm | Float |  |
 | `LeaderAutoHide` |  | Bool |  |
 | `LeaderStrokeColor` | colour | Int |  |
 | `LeaderStrokeWidth` |  | Float |  |
-| `LeaderStrokeStyle` |  | Int |  |
+| `LeaderStrokeStyle` |  | Int | Options: Solid, Dashed, Dotted, Dash-dot, Dash-dot-dot |
 | `LeaderObjectGap` | mm | Float |  |
 | `StyleLink` |  | Link |  |
 | `TargetObject` |  | Link |  |
@@ -353,10 +367,11 @@ Attributes of every drawing object type, read with `obj["Name"]` and written wit
 | `SourceObjectId` |  | String |  |
 | `SourceInstanceId` |  | String |  |
 | `FeatureId` |  | String |  |
-| `AttachLocal` |  | Vector |  |
+| `AttachLocal` | mm | Vector |  |
 | `AttachmentValid` |  | Bool |  |
-| `Placement` |  | Int |  |
-| `TagOffset` |  | Vector |  |
+| `AttachIsDefault` |  | Bool |  |
+| `Placement` |  | Int | Options: With leader, Offset |
+| `TagOffset` | mm | Vector |  |
 | `TextUpright` |  | Bool |  |
 | `TagScale` |  | Float |  |
 | `OverrideKeys` |  | StringList |  |
@@ -404,16 +419,16 @@ Attributes of every drawing object type, read with `obj["Name"]` and written wit
 | `Endpoint1SourceObjectId` |  | String |  |
 | `Endpoint1SourceInstanceId` |  | String |  |
 | `Endpoint1FeatureId` |  | String |  |
-| `Endpoint1SourceCoordinate` |  | Vector |  |
+| `Endpoint1SourceCoordinate` | mm | Vector |  |
 | `Endpoint1Valid` |  | Bool |  |
 | `Endpoint2Viewport` |  | Link |  |
 | `Endpoint2SourceObjectId` |  | String |  |
 | `Endpoint2SourceInstanceId` |  | String |  |
 | `Endpoint2FeatureId` |  | String |  |
-| `Endpoint2SourceCoordinate` |  | Vector |  |
+| `Endpoint2SourceCoordinate` | mm | Vector |  |
 | `Endpoint2Valid` |  | Bool |  |
-| `Point1` |  | Vector |  |
-| `Point2` |  | Vector |  |
+| `Point1` | mm | Vector |  |
+| `Point2` | mm | Vector |  |
 | `LinePoint` | mm | Vector |  |
 | `DimLineAngle` | deg | Float |  |
 | `ExtLine1` |  | Link |  |
@@ -463,16 +478,16 @@ Attributes of every drawing object type, read with `obj["Name"]` and written wit
 | `Endpoint1SourceObjectId` |  | String |  |
 | `Endpoint1SourceInstanceId` |  | String |  |
 | `Endpoint1FeatureId` |  | String |  |
-| `Endpoint1SourceCoordinate` |  | Vector |  |
+| `Endpoint1SourceCoordinate` | mm | Vector |  |
 | `Endpoint1Valid` |  | Bool |  |
 | `Endpoint2Viewport` |  | Link |  |
 | `Endpoint2SourceObjectId` |  | String |  |
 | `Endpoint2SourceInstanceId` |  | String |  |
 | `Endpoint2FeatureId` |  | String |  |
-| `Endpoint2SourceCoordinate` |  | Vector |  |
+| `Endpoint2SourceCoordinate` | mm | Vector |  |
 | `Endpoint2Valid` |  | Bool |  |
-| `Point1` |  | Vector |  |
-| `Point2` |  | Vector |  |
+| `Point1` | mm | Vector |  |
+| `Point2` | mm | Vector |  |
 | `LinePoint` | mm | Vector |  |
 | `DimLineAngle` | deg | Float |  |
 | `ExtLine1` |  | Link |  |
@@ -522,13 +537,13 @@ Attributes of every drawing object type, read with `obj["Name"]` and written wit
 | `Endpoint1SourceObjectId` |  | String |  |
 | `Endpoint1SourceInstanceId` |  | String |  |
 | `Endpoint1FeatureId` |  | String |  |
-| `Endpoint1SourceCoordinate` |  | Vector |  |
+| `Endpoint1SourceCoordinate` | mm | Vector |  |
 | `Endpoint1Valid` |  | Bool |  |
 | `Endpoint2Viewport` |  | Link |  |
 | `Endpoint2SourceObjectId` |  | String |  |
 | `Endpoint2SourceInstanceId` |  | String |  |
 | `Endpoint2FeatureId` |  | String |  |
-| `Endpoint2SourceCoordinate` |  | Vector |  |
+| `Endpoint2SourceCoordinate` | mm | Vector |  |
 | `Endpoint2Valid` |  | Bool |  |
 | `ArcPoint` | mm | Vector |  |
 | `LeaderLength` | mm | Float |  |
@@ -570,8 +585,8 @@ Attributes of every drawing object type, read with `obj["Name"]` and written wit
 | `IsClosed` |  | Bool |  |
 | `StretchBehavior` |  | Int |  |
 | `ExtrudeHeight` | mm | Float |  |
-| `Semi-Major` |  | Float |  |
-| `Semi-Minor` |  | Float |  |
+| `Semi-Major` | mm | Float |  |
+| `Semi-Minor` | mm | Float |  |
 
 ## Equipment
 
@@ -609,6 +624,47 @@ Attributes of every drawing object type, read with `obj["Name"]` and written wit
 | `Representation2D` |  | Int |  |
 | `SymbolAsset` |  | Link |  |
 | `Model3DAssetId` |  | String |  |
+| `DefinitionAsset` |  | Link |  |
+| `SchemaOverrides` |  | StringList |  |
+
+## FixtureSymbol
+
+| Attribute | Unit | Storage | Notes |
+|---|---|---|---|
+| `Label` |  | String |  |
+| `Location` | mm | Vector |  |
+| `Rotation` | deg | Vector |  |
+| `Scale` |  | Vector |  |
+| `Visible` |  | Bool |  |
+| `Locked` |  | Bool |  |
+| `DesignLayer` |  | Link |  |
+| `ObjectType` |  | Link |  |
+| `Department` |  | Link |  |
+| `ParentGroup` |  | Link |  |
+| `AttachParent` |  | Link |  |
+| `ParentAsset` |  | Link |  |
+| `StrokeColor` | colour | Int |  |
+| `StrokeWidth` |  | Float |  |
+| `StrokeStyle` |  | Int |  |
+| `StrokeInherited` |  | Bool |  |
+| `UseClassStrokeColor` |  | Bool |  |
+| `FillColor` | colour | Int |  |
+| `FillOpacity` |  | Float |  |
+| `UseClassFillColor` |  | Bool |  |
+| `FillType` |  | Int |  |
+| `FillTextureId` |  | String |  |
+| `FillTextureFit` |  | Int |  |
+| `FillGradient` |  | String |  |
+| `FillFilter` |  | String |  |
+| `FillClip` |  | String |  |
+| `IsClosed` |  | Bool |  |
+| `StretchBehavior` |  | Int |  |
+| `ExtrudeHeight` | mm | Float |  |
+| `Representation2D` |  | Int |  |
+| `SymbolAsset` |  | Link |  |
+| `Model3DAssetId` |  | String |  |
+| `DefinitionAsset` |  | Link |  |
+| `SchemaOverrides` |  | StringList |  |
 
 ## Group
 
@@ -685,6 +741,45 @@ Attributes of every drawing object type, read with `obj["Name"]` and written wit
 | `Object3D` |  | Link |  |
 | `ChainEnd` | mm | Vector |  |
 
+## Image
+
+| Attribute | Unit | Storage | Notes |
+|---|---|---|---|
+| `Label` |  | String |  |
+| `Location` | mm | Vector |  |
+| `Rotation` | deg | Vector |  |
+| `Scale` |  | Vector |  |
+| `Visible` |  | Bool |  |
+| `Locked` |  | Bool |  |
+| `DesignLayer` |  | Link |  |
+| `ObjectType` |  | Link |  |
+| `Department` |  | Link |  |
+| `ParentGroup` |  | Link |  |
+| `AttachParent` |  | Link |  |
+| `ParentAsset` |  | Link |  |
+| `StrokeColor` | colour | Int |  |
+| `StrokeWidth` |  | Float |  |
+| `StrokeStyle` |  | Int |  |
+| `StrokeInherited` |  | Bool |  |
+| `UseClassStrokeColor` |  | Bool |  |
+| `FillColor` | colour | Int |  |
+| `FillOpacity` |  | Float |  |
+| `UseClassFillColor` |  | Bool |  |
+| `FillType` |  | Int |  |
+| `FillTextureId` |  | String |  |
+| `FillTextureFit` |  | Int |  |
+| `FillGradient` |  | String |  |
+| `FillFilter` |  | String |  |
+| `FillClip` |  | String |  |
+| `IsClosed` |  | Bool |  |
+| `StretchBehavior` |  | Int |  |
+| `ExtrudeHeight` | mm | Float |  |
+| `Width` | mm | Float |  |
+| `Height` | mm | Float |  |
+| `Aspect` |  | Float |  |
+| `LockAspect` |  | Bool |  |
+| `SourceAssetId` |  | String |  |
+
 ## Leader
 
 | Attribute | Unit | Storage | Notes |
@@ -702,6 +797,49 @@ Attributes of every drawing object type, read with `obj["Name"]` and written wit
 | `AttachParent` |  | Link |  |
 | `ParentAsset` |  | Link |  |
 | `Children` |  | LinkList |  |
+
+## LightingAccessory
+
+| Attribute | Unit | Storage | Notes |
+|---|---|---|---|
+| `Label` |  | String |  |
+| `Location` | mm | Vector |  |
+| `Rotation` | deg | Vector |  |
+| `Scale` |  | Vector |  |
+| `Visible` |  | Bool |  |
+| `Locked` |  | Bool |  |
+| `DesignLayer` |  | Link |  |
+| `ObjectType` |  | Link |  |
+| `Department` |  | Link |  |
+| `ParentGroup` |  | Link |  |
+| `AttachParent` |  | Link |  |
+| `ParentAsset` |  | Link |  |
+| `StrokeColor` | colour | Int |  |
+| `StrokeWidth` |  | Float |  |
+| `StrokeStyle` |  | Int |  |
+| `StrokeInherited` |  | Bool |  |
+| `UseClassStrokeColor` |  | Bool |  |
+| `FillColor` | colour | Int |  |
+| `FillOpacity` |  | Float |  |
+| `UseClassFillColor` |  | Bool |  |
+| `FillType` |  | Int |  |
+| `FillTextureId` |  | String |  |
+| `FillTextureFit` |  | Int |  |
+| `FillGradient` |  | String |  |
+| `FillFilter` |  | String |  |
+| `FillClip` |  | String |  |
+| `IsClosed` |  | Bool |  |
+| `StretchBehavior` |  | Int |  |
+| `ExtrudeHeight` | mm | Float |  |
+| `Representation2D` |  | Int |  |
+| `SymbolAsset` |  | Link |  |
+| `Model3DAssetId` |  | String |  |
+| `DefinitionAsset` |  | Link |  |
+| `SchemaOverrides` |  | StringList |  |
+| `AccessoryOwner` |  | Link |  |
+| `AccessorySlot` |  | String |  |
+| `AccessoryFamily` |  | String |  |
+| `PoseOverridden` |  | Bool |  |
 
 ## LightingDevice
 
@@ -722,15 +860,21 @@ Attributes of every drawing object type, read with `obj["Name"]` and written wit
 | `Children` |  | LinkList |  |
 | `Pan` | deg | Float |  |
 | `Tilt` | deg | Float |  |
-| `PanMin` |  | Float |  |
-| `PanMax` |  | Float |  |
-| `TiltMin` |  | Float |  |
-| `TiltMax` |  | Float |  |
+| `PanMin` | deg | Float |  |
+| `PanMax` | deg | Float |  |
+| `TiltMin` | deg | Float |  |
+| `TiltMax` | deg | Float |  |
 | `PanJoint` |  | Link |  |
 | `TiltJoint` |  | Link |  |
+| `ExtraPanJoints` |  | LinkList |  |
+| `ExtraTiltJoints` |  | LinkList |  |
 | `OrientFrame` |  | Link |  |
 | `OrientMode` |  | Int |  |
 | `StandUpright` |  | Bool |  |
+| `AuthoredPose` |  | Bool |  |
+| `Accessories` |  | LinkList |  |
+| `MountChoice` |  | Link |  |
+| `ShownAccessorySlots` |  | StringList |  |
 
 ## Line
 
@@ -910,8 +1054,10 @@ Attributes of every drawing object type, read with `obj["Name"]` and written wit
 | `IsClosed` |  | Bool |  |
 | `StretchBehavior` |  | Int |  |
 | `ExtrudeHeight` | mm | Float |  |
-| `Corner1` |  | Vector |  |
-| `Corner2` |  | Vector |  |
+| `Corner1` | mm | Vector |  |
+| `Corner2` | mm | Vector |  |
+| `FitToText` |  | Int |  |
+| `FitMinWidth` |  | Float |  |
 
 ## RigMember
 
@@ -934,6 +1080,17 @@ Attributes of every drawing object type, read with `obj["Name"]` and written wit
 | `Object3D` |  | Link |  |
 | `StartConnection` |  | Link |  |
 | `EndConnection` |  | Link |  |
+| `Face2Connection` |  | Link |  |
+| `Face3Connection` |  | Link |  |
+| `Face4Connection` |  | Link |  |
+| `Face5Connection` |  | Link |  |
+| `Face0Coupler` |  | String |  |
+| `Face1Coupler` |  | String |  |
+| `Face2Coupler` |  | String |  |
+| `Face3Coupler` |  | String |  |
+| `Face4Coupler` |  | String |  |
+| `Face5Coupler` |  | String |  |
+| `OriginOffset` | mm | Vector |  |
 
 ## ScaleBar
 
@@ -955,7 +1112,7 @@ Attributes of every drawing object type, read with `obj["Name"]` and written wit
 | `TotalLength` | mm | Float |  |
 | `MajorInterval` | mm | Float |  |
 | `MinorInterval` | mm | Float |  |
-| `UnitFormat` |  | String |  |
+| `UnitFormat` |  | String | Options: Metric, Imperial |
 | `BarHeight` | mm | Float |  |
 | `TextHeight` | mm | Float |  |
 | `FontFamily` |  | String |  |
@@ -963,6 +1120,10 @@ Attributes of every drawing object type, read with `obj["Name"]` and written wit
 | `SecondaryColor` | colour | Int |  |
 | `LineColor` | colour | Int |  |
 | `TextColor` | colour | Int |  |
+| `ScaleSource` |  | String | Options: viewport, custom |
+| `DrawingScale` |  | Float |  |
+| `PartOverrides` |  | String |  |
+| `PartSlots` |  | String |  |
 
 ## SceneObject2D3D
 
@@ -1001,12 +1162,14 @@ Attributes of every drawing object type, read with `obj["Name"]` and written wit
 | `AttachParent` |  | Link |  |
 | `ParentAsset` |  | Link |  |
 | `MeshVertices` | mm | VectorList |  |
-| `MeshEdges` |  | VectorList |  |
+| `MeshEdges` | mm | VectorList |  |
 | `MeshAssetId` |  | String |  |
 | `MeshFormat` |  | String |  |
 | `MeshPartKey` |  | String |  |
 | `PivotOffset` | mm | Vector |  |
 | `MaterialColor` |  | Int |  |
+| `MeshRole` |  | Int |  |
+| `CsgInputHash` |  | String |  |
 
 ## ScheduleTable
 
@@ -1065,6 +1228,9 @@ Attributes of every drawing object type, read with `obj["Name"]` and written wit
 | `GoodsWidth` | mm | Float |  |
 | `Drop` | mm | Float |  |
 | `Fullness` |  | Float |  |
+| `HangMode` |  | Int | Options: Floor (grows up), Top (hangs down) |
+| `FlipSide` |  | Bool |  |
+| `CentreChordSides` |  | Int |  |
 
 ## Speaker
 
@@ -1354,8 +1520,8 @@ Attributes of every drawing object type, read with `obj["Name"]` and written wit
 | `DPI` |  | Float |  |
 | `SourceCenter` | mm | Vector |  |
 | `ShowLabel` |  | Bool |  |
-| `SourceKind` |  | String |  |
-| `Projection` |  | String |  |
+| `SourceKind` |  | String | Options: 2d, 3d |
+| `Projection` |  | String | Options: orthographic, perspective |
 | `RenderAs` |  | String |  |
 | `CameraTarget` | mm | Vector |  |
 | `CameraYaw` | deg | Float |  |
@@ -1367,6 +1533,16 @@ Attributes of every drawing object type, read with `obj["Name"]` and written wit
 | `DesignLayerVisibility` |  | String |  |
 | `ObjectTypeVisibility` |  | String |  |
 | `DepartmentVisibility` |  | String |  |
+| `DesignLayerStackOrder` |  | String |  |
+| `DepartmentStackOrder` |  | String |  |
+| `ObjectTypeStackOrder` |  | String |  |
 | `VisibleObjectIds` |  | String |  |
 | `CropShape` |  | String |  |
 | `CompletedScopeSnapshot` |  | String |  |
+| `SectionEnabled` |  | Bool |  |
+| `SectionFromX` | mm | Float |  |
+| `SectionFromY` | mm | Float |  |
+| `SectionToX` | mm | Float |  |
+| `SectionToY` | mm | Float |  |
+| `SectionAngle` | deg | Float |  |
+| `SectionDepth` | mm | Float |  |

@@ -26,7 +26,7 @@ feeds on_move before the first click and the preview follows the cursor.
 library_picker: a dsc.LibraryPicker for a tool armed from a library row
 (picks arrive in on_library_item; reopen it with open_library_picker()).
 placement_rotation: True (or a list of insertion-mode names) for a stamp
-placement the user turns with Ctrl+wheel (15 deg a notch, Shift+Ctrl 5 deg)
+placement the user turns with Ctrl+wheel (15 deg a notch, Shift+Ctrl 1 deg)
 before clicking, as the built-in placement tools do. The host owns the
 wheel, the angle readout and the status hint; read the angle as
 self.rotation and pass it to the op (rotation=).
@@ -181,7 +181,7 @@ numbers (mm for lengths, degrees for angles). Place the resolved point.
 ### `on_library_item(...)`
 
 The user picked a row in this tool's library_picker popup. item is
-the row dict {id, source, name, type, folder, tags} (+ a `preset` dict
+the row dict {id, source, name, type, folder} (+ a `preset` dict
 {type, name, values} when the row is a schema preset, e.g. a library
 truss — pass it to the op as preset=). Arm the placement from it; return
 False to refuse the row (nothing is armed). Runs outside a

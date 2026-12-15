@@ -18,19 +18,22 @@ Start: `import dsc; doc = dsc.doc(); doc.objects(type="Line")`.
 - [conventions.md](conventions.md): units, axes, transactions, bulk rules, composites
 - [reference/dsc.md](reference/dsc.md): Top level: dsc.doc(), commands, the scripts folder, errors.
 - [reference/dsc.app.md](reference/dsc.app.md): The running application: active document, status bar, open/new.
-- [reference/dsc.Document.md](reference/dsc.Document.md): A drawing: queries, selection, layers, classes, sheets, transactions, save.
-- [reference/dsc.Object.md](reference/dsc.Object.md): Objects: attribute access, transform, typed Line / Circle / Text / Group / Layer / Class / Sheet (page setup) / Viewport / title blocks.
+- [reference/dsc.view.lighting.md](reference/dsc.view.lighting.md): The 3D viewport lighting / environment (Environment3D): app-wide view preferences, not document data.
+- [reference/dsc.Document.md](reference/dsc.Document.md): A drawing: queries, selection, layers, classes, sheets, project fields, transactions, save.
+- [reference/dsc.Object.md](reference/dsc.Object.md): Objects: attribute access, transform, typed Line / Circle / Text / Group / Layer / Class / Sheet (page setup) / Viewport / title blocks / fixture Accessory.
 - [reference/dsc.ObjectSet.md](reference/dsc.ObjectSet.md): Bulk operations over many objects (use these at scale, not Python loops).
 - [reference/dsc.ops.draw.md](reference/dsc.ops.draw.md): Draw primitives: the same operations the Line / Rectangle / Circle / Text tools commit.
 - [reference/dsc.ops.rigging.md](reference/dsc.ops.rigging.md): Rigging: place truss and hoists through the same layer the Truss / Hoist tools commit.
 - [reference/dsc.ops.lighting.md](reference/dsc.ops.lighting.md): Lighting: place library fixtures and assign DMX patch / channel / unit numbers.
-- [reference/dsc.ops.staging.md](reference/dsc.ops.staging.md): Staging: place stage decks through the same layer the Stage Deck tool commits.
+- [reference/dsc.ops.staging.md](reference/dsc.ops.staging.md): Staging: place stage decks and Custom Stage Pieces through the same layer the staging tools commit.
+- [reference/dsc.ops.audio.md](reference/dsc.ops.audio.md): Audio: place speaker cabinets and flown line arrays, the same commits the Speaker tools make.
+- [reference/dsc.ops.video.md](reference/dsc.ops.video.md): Video: place LED walls and projection / display screens, the same commits the video placement tools make.
 - [reference/dsc.ops.transform.md](reference/dsc.ops.transform.md): Transform a set of objects: move / rotate / scale / mirror / duplicate / array — the same commits the transform tools make.
 - [reference/dsc.ops.align.md](reference/dsc.ops.align.md): Align & distribute a set of objects — the same layout the Align & Distribute panel computes.
 - [reference/dsc.ops.dimension.md](reference/dsc.ops.dimension.md): Dimensions: place linear / aligned / radius dimensions through the same layer the dimension tools commit.
 - [reference/dsc.ops.boolean.md](reference/dsc.ops.boolean.md): Boolean: 2D shape union/difference/intersection and 3D solid CSG, the same commits the Boolean tools make.
 - [reference/dsc.ops.pushpull.md](reference/dsc.ops.pushpull.md): Push/pull: extrude a closed 2D shape into a solid, the same commit the Push/Pull tool makes.
-- [reference/dsc.ops.paperwork.md](reference/dsc.ops.paperwork.md): Paperwork: viewports from crop shapes, data tags, data tag styles, title block parts and layouts, the same objects the paperwork tools and the Library make.
+- [reference/dsc.ops.paperwork.md](reference/dsc.ops.paperwork.md): Paperwork: viewports from crop shapes, annotation callouts with leaders, data tags, data tag styles, title block parts and layouts, the same objects the paperwork tools and the Library make.
 - [reference/dsc.ScheduleTable.md](reference/dsc.ScheduleTable.md): Live schedule tables: read rows / totals, re-fit with update(), export to CSV — returned by dsc.ops.paperwork.schedule_table.
 - [reference/dsc.data.md](reference/dsc.data.md): Data files stored in the drawing (CSV, JSON, ...): list, get, create and import them.
 - [reference/dsc.Data.md](reference/dsc.Data.md): One stored data file: read / write bytes, text, JSON or CSV, export a copy, provenance metadata.

@@ -1,6 +1,137 @@
 # dsc API changelog
 
 ## Unreleased
+- Equipment list: `doc.equipment_list(*, objects=None, group_by='category',
+  accessories=False, visible_only=True)` returns the File > Export > Equipment List
+  lines as dicts (section, header, category, make, model, part_number, size, width /
+  depth / height in mm, weight in kg - None when unknown - quantity, accessories);
+  placed custom assets list under 'Custom Asset'. `accessories=[...]` family names
+  match ignoring case; an unknown family raises ValueError.
+  `doc.export_equipment_list(path, *, ..., title=None)` writes the same CSV as the
+  dialog and returns {'path', 'counts': {'lines', 'items'}, 'warnings', 'notes'}.
+  Both run headless. (Reference and stubs need regenerating with `gen_docs.py`.)
+- Shorter output for agents. `doc.objects()` takes `within=(xmin, ymin, xmax, ymax)`
+  (plan bounds touching the rect) and `top_level=True` (no group / composite
+  members). `dsc.table(objects, *columns, limit=60)` and `ObjectSet.table()` return a
+  one-row-per-object text table (id prefix, type, name, layer, at, size, rot by
+  default; any property, attribute name or function as a column). `doc.get()` accepts
+  a unique id prefix of 6+ characters, as does the MCP `screenshot` tool's `objects=`.
+  `bounds3d` / `mesh_bounds` are still dicts but print as `Bounds3d(center=…, size=…)`.
+  `obj.attributes()` leaves out unset values (None, '', empty lists) unless
+  `empty=True`. `dsc.help()` / the `docs` tool list one line per member with
+  annotation-free signatures, and a property topic (`help('Object.bounds3d')`) prints
+  its docstring. MCP `run_python` rounds long float reprs in its output to 4 decimals
+  (`exact=true` keeps them) and cuts output past `max_output` characters (default
+  8000) in the middle; `screenshot` returns at most `max_size` px (default 1024) on
+  the long side. (Reference and stubs need regenerating with `gen_docs.py`.)
+- Circle sets: a published circle (or partial arc) of Circular Truss is a library
+  preset that lists its segment rows. `dsc.presets.make('Circular Truss', name,
+  values, *, segments=[{'row': '<segment row id>', 'count': n}, ...])` builds one
+  (values = circle-level fields: model, itemCode, outerDiameter, circleSegments, ...);
+  a set's preset dict carries `segments`, and `dsc.presets.save(set, folder,
+  library='staging', id='<key>')` stores it under a stable row id like any preset.
+  `dsc.ops.rigging.place_circle_set(set=None, centre=(0, 0), elevation=0, *,
+  rotation=0, insert_connections=False, pieces=None, canvas=None)` places the whole
+  ring: one ordinary Circular Truss per segment (bound to its segment's asset), every
+  joint face-joined by the joining rule (couplers recorded), the closing joint of a
+  full circle joined too. Returns the pieces. `pieces=[preset, ...]` places explicit
+  pieces without a library (not together with a set). A malformed segment entry
+  refuses the whole set; `place_circular_truss(preset=<set>)` raises ValueError.
+- Truss Accessory: new rigging type for base plates, sleeve blocks, gates, adapters,
+  couplers, spacers, pins, hinge parts, dollies and other parts (`accessoryKind`, plus
+  `plateSize`, `bodyLength` and `ways`; `overallDimensions` sizes a dolly / other box).
+  `dsc.ops.rigging.place_truss_accessory(at, kind=None, plate=None, length=None,
+  size=None, ways=None, elevation=0, connect=True, join_face=0, *, rotation=0,
+  preset=None, canvas=None)` places one, free or butted onto the nearest free truss
+  face (a tower's bottom / top face included) by the joining rule. `member_info` adds
+  `accessory`, `accessory_kind` and `faces` [{index, face, direction}]; a run
+  (`runs`, `run_length`, `span=True`) passes through an inline coupler / spacer /
+  adapter. A Truss
+  Accessory preset works with `dsc.presets` like any truss type. A joint's coupler is
+  still joint data (`member_info()['couplers']`); a coupler accessory is a separate
+  placed part. (Reference and stubs need regenerating with `gen_docs.py`.)
+- Truss library fields: `dsc.ops.rigging.set_member(member, *, finish=None,
+  wrapped=None)` sets a placed truss piece's per-copy options as Object Info does.
+  `finish` picks one of the piece's asset finishes (`finishes`, a JSON list of
+  `{name, model, partNumber, itemCode, weight}`; '' = the first) and the piece's
+  `model` / `partNumber` / `itemCode` / `selfWeight` become that finish's (also on
+  placement and `dsc.presets.apply`); an unknown name raises `ValueError`. `wrapped=True`
+  draws the piece wrapped: a closed sleeve over its section along its whole path, no
+  lacing, a filled plan. `member_info` adds `wrapped` and `product` {manufacturer,
+  series, model, part_number, item_code, finish, finishes}. Every truss type gains
+  `itemCode`, `overallDimensions` (mm list), `finish`, `finishes` and `wrapped`; the
+  shape list gains 'Single Tube'; Truss Corner gains `blockSize` (box-corner block
+  `[x, y, z]` mm, one value = a cube); Circular Truss gains `circleSegments`,
+  `outerDiameter`, `innerDiameter` and `nominalDiameter` (data only). Setting `finish`
+  through `obj.finish = ...` / `ObjSet.set` also derives the identity, and a truss
+  saved before this release gains `wrapped` when opened (or on `set_member`).
+  `dsc.presets` now sets list fields (`fields()` kind 'list', e.g. `nodeLengths`,
+  `blockSize`, a list of numbers in the field's unit) and takes a list / dict for a free
+  JSON text field (`finishes`, `connectionPoints`); `presets.of` captures list fields.
+  (Reference and stubs need regenerating with `gen_docs.py`.)
+- Truss joining rule: a truss preset's `connectionPoints` (one per end / junction leg,
+  each with an end type Male / Female / Genderless, a connection family and a list of
+  compatible families) now decide which ends may butt-join - male to female or
+  genderless to genderless, with matching or listed-compatible families; a piece with
+  no stated points joins anything. `place_truss`, `place_truss_between` and
+  `place_circular_truss` place the piece reversed (the arc turns the other way) when
+  only its other end mates, and raise `ValueError` with the reason when neither does;
+  `place_truss_corner` / `place_truss_hinge` join only a leg that mates and raise
+  `ValueError` otherwise. `dsc.snap.connection_faces` / `truss_face` / `member_end`
+  face dicts add `end_type`, `family` and `coupler`. A point may name a loose
+  coupler (name, part number, the end type it presents fitted): ends that only mate
+  through it are joined with the coupler recorded on the joint (`member_info`
+  gains `couplers`, index-aligned with `connected`; the face dict's `coupler`), and it
+  is removed when the joint is broken; a direct fit is always preferred. The points
+  are asset-only (a library edit updates every placed copy), and a library piece's
+  stored point positions are used as its faces. Every truss type also gains a
+  `lengthBasis` field ('Pin to Pin' / 'End to End' / 'Without Connectors').
+  The auto-snap of `place_truss` / `place_circular_truss` / `place_truss_corner` /
+  `place_truss_hinge` skips faces the piece cannot mate with (as the tools do), and
+  `dsc.snap.truss_face` takes an optional `preset=` to apply the same filter. A
+  library piece with stored point positions keeps its length in
+  `place_truss_between` and links only the ends that meet. Schedules gain a numeric
+  `@couplerCount` column beside `@couplers`.
+- Truss corners and hinges from scripts (869fmtkaw):
+  `dsc.ops.rigging.place_truss_corner(at, legs=None, angle=None, leg_length=None,
+  leg_lengths=None, style=None, elevation=0, connect=True, join_leg=0,
+  insert_connections=False, *, rotation=0, preset=None, canvas=None)` places a 2..6-way
+  corner / T / cross / box corner block (legs = a count or directions such as
+  `[0, 90, 'up']`); `dsc.ops.rigging.place_truss_hinge(at, angle=None, axis=None,
+  lengths=None, ...)` places a two-part hinge. Both join a truss end face under `at` by
+  `join_leg` and are the same commits the Truss Corner / Truss Hinge tools make.
+  `member_info` adds `junction`, `legs` (per leg face), `hinge` / `hinge_angle`, and
+  `connected` lists one entry per leg. A straight truss placed with connect=True onto a
+  corner's up/down leg now stands upright on it.
+- Annotation callouts from scripts / MCP (869fk1wr2): `dsc.ops.paperwork.annotation(text,
+  at, *, target=None, shape=None, text_height=None, box_size=None, text_color, fill_color,
+  border_color, font, leader_shape, leader_end, leader_color, canvas=None)` places the same
+  Annotation the tool makes (text only / box / bubble / arrow callout with a leader to
+  `target`), on the design canvas or a sheet (`canvas=`). Multi-line text via `\n`; the box
+  fits the text unless `box_size` is given. `dsc.ops.paperwork.edit_annotation(note, ...)`
+  edits text, position, leader target, shape and styling in one call; `obj['Text']`,
+  `['BoxWidth']`, `['LeaderShape']`... also work. Fix: editing an annotation's Text /
+  box size now regenerates its box and text even with no canvas showing it (duplicates
+  of an off-screen sheet's note used to keep the source text).
+- Native soft goods from scripts (869fjhcr6): `dsc.ops.rigging.place_soft_goods(start,
+  end, drop=4000, fullness=50, *, start_on=None, end_on=None, snap=True)` places a
+  drape / leg / border through the same code as the Soft Goods tool (so it carries
+  width, drop and fullness, schedules as a drape and renders like a tool-made one).
+  Each end can hang from a truss/pipe chord, `(member, offset_mm)` or a free hoist;
+  `snap=True` hangs ends near a chord like the tool. Edit with `obj['GoodsWidth']`,
+  `obj['Drop']`, `obj['Fullness']`. One undo step.
+- Group / ungroup from scripts (869fjhcr9): `doc.group(objects, name=None)` (same as
+  `dsc.ops.group`), `group.ungroup()` / `dsc.ops.ungroup(groups)` (returns the freed
+  members; a nested group's members land in the enclosing group, world placement
+  kept) and `group.add(objects)` / `dsc.ops.add_to_group(group, objects)`. Members
+  must share a parent group and canvas (model space or one sheet); locked objects
+  and composites are refused. Each call is one undo step.
+- The example scripts and the Python tool plugins (Line, Circle, Text, Truss,
+  Hoist, Hello) moved to the public MIT-licensed repo
+  https://github.com/Ben-Garcia-Data/dsc-drafter-scripts-and-tooling
+  (installed copies still sit under `scripting-docs/examples` and `tools`). The
+  tools keep the pointer position in `self.hover`, not `self.cursor`, which hid
+  the `cursor()` hook.
 - Scripted tools (`dsc.Tool`) feel like the built-in ones:
   - New `drawing_anchor()` hook: return the point the pending gesture
     radiates from (e.g. the first click) and the host draws axis guides from
@@ -34,6 +165,16 @@
   - `doc.export_mvr(path, objects=None, visible_only=True, include_scenery=True)`
     - the design to an MVR scene. Both return `{'path', 'counts', 'warnings',
     'notes'}` and raise on failure.
+  - `doc.export_model(path, format='glb', selection_only=False, visible_only=True,
+    layers=None, departments=None, classes=None, object_types=None,
+    group_by=None)` - the 3D model to a binary glTF 2.0 (.glb), each object a
+    node with its base material colour (File > Export > 3D Model). The four name
+    lists restrict the export to those categories (None = all); an unknown
+    layer/department/class name just matches nothing, but an unknown
+    `object_types` entry raises `ValueError` (with a did-you-mean), since type
+    names are a fixed, known set, not document data (869fmd2xa); `group_by='layer'`
+    nests nodes under a parent node per design layer. Returns `{'path', 'counts':
+    {'objects','meshes','triangles','materials'}, 'warnings', 'notes'}`.
   - `Sheet.export_image(path, width=1920, height=None, background='white',
     quality=90)` - a sheet as PNG / JPEG.
   - `doc.export_sheets(format='png' | 'jpg', width=..., background=...,
@@ -187,6 +328,30 @@
   opens after placement. GUI-only; raises in a headless run.
 - Example plugin: `examples/plugins/text_tool` (full-parity Text: click or drag a
   box, typed W,H entry, zoom warning, then `dsc.ui.edit_text` hand-off).
+- Circular truss from scripts (869fmtkaw): `dsc.ops.rigging.place_circular_truss(at,
+  radius=None, arc_angle=None, elevation=0, connect=True, insert_connections=False, *,
+  rotation=0, preset=None, canvas=None)` places a curved truss arc (radius mm to the
+  centreline, arc_angle degrees 1..360) through the same op as the Circular Truss tool;
+  with connect=True its start face joins a free truss face under `at`. Straight truss
+  joins its end faces like any other truss. `member_info` now reports `curved`, and for
+  an arc `radius` / `arc_angle` with start/end at its end faces. Every truss type gains
+  `connectionSystem`, `compatibleSystems`, `partNumber` and `braceDiameter` (mm, 0 =
+  the default 0.55 x chord diameter) preset fields (869fmtkau).
+- `dsc.presets.save(preset, folder, *, library='user', id=None)`: `library='staging'`
+  writes the dev staging catalog (developer licence + a mounted catalog, else
+  RuntimeError); `id='<key>'` saves under the stable row id `authored-<key>` (style
+  id `<key>`; keys are lowercase, other input is lowercased), so a re-run updates
+  the same row. On update a non-empty folder moves a staging row; a User Library
+  row keeps its folder.
+- `dsc.presets.delete(id, *, library='user')` removes one preset row (also one
+  saved earlier in the same script — both run after it, in call order);
+  `dsc.presets.list(..., *, library=None)` filters to one library.
+- `place_circular_truss` gains `flip=False` (keyword): a joined arc turns right in
+  plan as it leaves the host; `flip=True` joins its other end so it turns left (no
+  effect on a free arc - use `rotation`). It snaps only onto horizontal faces, refuses
+  a radius whose inner chord would reach the arc's centre (ValueError), and
+  `insert_connections=True` now face-links an arc end that meets another truss's free
+  end face (869fmtkaw).
 
 ## 0.2.0
 - Object model: `dsc.doc()`, `Document` (objects, selection, layers, classes,

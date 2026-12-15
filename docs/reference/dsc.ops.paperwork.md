@@ -1,6 +1,35 @@
 # dsc.ops.paperwork
 
-Paperwork: viewports from crop shapes, data tags, data tag styles, title block parts and layouts, the same objects the paperwork tools and the Library make.
+Paperwork: viewports from crop shapes, annotation callouts with leaders, data tags, data tag styles, title block parts and layouts, the same objects the paperwork tools and the Library make.
+
+## `annotation(text: str, at: object, *, target: object = None, shape: object = None, text_height: object = None, box_size: object = None, text_color: object = None, fill_color: object = None, border_color: object = None, font: object = None, leader_shape: object = None, leader_end: object = None, leader_color: object = None, canvas: object = None, viewport: object = None) -> object`
+
+Place an annotation note - the SAME Annotation the Annotation tool makes (via
+Ops::placeAnnotation), on the active canvas or `canvas=` (a sheet by name).
+`at` (x, y mm) is the note box's top-left. `shape` is 'text' (text only), 'box',
+'bubble' (box + plain leader) or 'arrow' (box + leader with an arrowhead);
+default 'arrow' when `target` is given, else 'box'. `target` (x, y mm) is where
+the leader points (bubble/arrow only); pass an OBJECT instead and the leader end
+FOLLOWS it (its bounds centre) when it moves. On a sheet the end is projected
+through `viewport=` (a sheet viewport; default the first showing the object).
+Deleting the target leaves the leader at its last point. Multi-line text: use '\n'. The box fits
+the text unless `box_size=(w, h)` mm is given; `text_height` is mm (default 5).
+On a sheet, mm are printed mm. Colours take any colour form attributes accept;
+`leader_shape` 'straight'|'elbow'|'curved'; `leader_end` (the target end)
+'none'|'filled'|'open'|'dot'|'tick'. Edit afterwards with obj['Text'],
+obj['TextHeight'], obj['BoxWidth'], obj['BoxHeight'], obj['TextColor'],
+obj['FillColor'], obj['BorderColor'], obj['LeaderShape'], obj['LeaderObjectEnd'] -
+the children regenerate headless - or edit_annotation() for world-point edits.
+Example: dsc.ops.paperwork.annotation('Stage left\nDeck 2', (50, 40),
+    target=(120, 90), canvas='A1 Plan')
+
+## `apply_title_block_to_all_sheets(layout: object) -> int`
+
+Put one title block layout on EVERY sheet in the document in a single undo step,
+so all sheets match (layout None removes the title block from every sheet). This
+is the scripted twin of the Title Block window's "Apply to All Sheets". Returns
+the number of sheets touched.
+Example: dsc.ops.paperwork.apply_title_block_to_all_sheets(layout)
 
 ## `assign_title_block(layout: object, *, sheet: object = None, default: bool = False) -> object`
 
@@ -10,7 +39,14 @@ Returns the sheet's title block instance (a dsc.TitleBlock, or None when only th
 document default was set) — call .refresh() on it after editing its parts.
 Example: tb = dsc.ops.paperwork.assign_title_block(layout, sheet='Sheet 1')
 
-## `create_viewport(crop: object = None, sheet: object = None, *, scale: float = 50.0, at: object = None, delete_crop: bool = True, layers: object = None, classes: object = None, departments: object = None, bounds: object = None, margin: float = 0.0, view: object = None, target: object = None) -> object`
+## `clear_title_block_logo() -> None`
+
+Clear the document's shared title block logo. The image itself stays embedded in
+the document (reusable from the Library); the title blocks' logo slots go empty.
+A no-op when no logo is set. One undo step.
+Example: dsc.ops.paperwork.clear_title_block_logo()
+
+## `create_viewport(crop: object = None, sheet: object = None, *, scale: float = 50.0, at: object = None, delete_crop: bool = True, layers: object = None, classes: object = None, departments: object = None, bounds: object = None, margin: float = 0.0, view: object = None, target: object = None, render_as: object = None) -> object`
 
 Make a viewport — what right-click > Create Viewport does. Three ways to say
 what area it shows:
@@ -33,11 +69,22 @@ SourceCenter attributes pan and rescale, vp.frame_size resizes the paper frame,
 and vp.set_layer_visibility / set_class_visibility change the per-viewport
 overrides later.
   view=  makes a 3D viewport instead of a plan: 'iso', 'front', 'back', 'left',
-         'right', 'top', 'bottom', or a (yaw, pitch) pair in degrees. It sets the
-         camera to frame the crop's model extent; target= (x, y mm, model space)
-         re-aims it, and vp['CameraDistance'] / vp['CameraYaw'] fine-tune it. A 3D
-         viewport only renders while its sheet is on screen — force a render with
-         vp.render() or a sheet screenshot (see docs).
+         'right', 'top', 'bottom', or a (yaw, pitch) pair in degrees. The camera is
+         framed to the model's PROJECTED 3D extent inside the crop — centred, with a
+         small margin, honouring the frame aspect (not the flat crop rect, so a tall
+         or raised model fills the frame). target= (x, y mm, model space) re-aims it.
+         An ORTHOGRAPHIC standard elevation/plan ('front', 'back', 'left', 'right',
+         'top', 'bottom') is drawn at EXACT scale: 1 m in the model measures exactly
+         scale x 1 m on the paper (dimensions placed over it read true), the same as a
+         2D plan viewport. The paper frame is sized to the projected extent / scale;
+         resizing it later (vp.frame_size) just reveals more/less at the same scale.
+         'iso' / a (yaw, pitch) pair / a perspective view keep fit-to-frame instead.
+         Orthographic zoom is otherwise linear: visible model height = 0.828 *
+         CameraDistance. After changing vp.frame_size / CameraYaw / SourceScale on a
+         non-exact view, call vp.fit() to re-frame. A 3D viewport only renders while
+         its sheet is on screen — force a render with vp.render() or a screenshot.
+  render_as=  how the viewport captures: 'image' (raster, the default and only
+         style; a 3D view captures as hidden-line).
 Example:
     vp = dsc.ops.paperwork.create_viewport(((0, 0), (12000, 8000)), 'Sheet 1',
                                            scale=100, margin=500)
@@ -77,11 +124,34 @@ the style tags. Returns the style.
 Example: dsc.ops.paperwork.data_tag_style('Channel', attribute='Channel',
     format='CH {value}', size=10, bold=True)
 
+## `edit_annotation(annotation: object, *, text: object = None, at: object = None, target: object = None, shape: object = None, text_height: object = None, box_size: object = None, text_color: object = None, fill_color: object = None, border_color: object = None, font: object = None, leader_shape: object = None, leader_end: object = None, leader_color: object = None, viewport: object = None) -> object`
+
+Edit an annotation made by annotation() (or the tool): any subset of text, at
+(box top-left, x y mm), target (leader point, x y mm), shape, text_height (mm),
+box_size (w, h mm) and the style kwargs annotation() takes. at/target are
+points on the annotation's own canvas; `target` may also be an object (the leader
+end follows it, see annotation(); `viewport=` picks the sheet viewport) and a point
+target makes the end free again. Changing `shape` re-seeds the leader's
+target-end marker (arrow -> filled, others none) before leader_end applies.
+The note's box + text regenerate immediately, headless included. Returns the
+annotation.
+
 ## `layout_slots(layout: object) -> list`
 
 A layout's slots as dicts, in the form title_block_layout() takes.
 
-## `schedule_table(columns: object = None, at: object = None, *, source: object = None, type: object = None, subtypes: bool = True, summarise: bool = True, name: str = '', filter: object = None, sort: object = None, group: object = None, preset: object = None) -> dsc.ScheduleTable`
+## `place_image(path: str, at: object, *, width: object = None, height: object = None, canvas: object = None) -> object`
+
+Place a PNG / JPEG / WebP picture (a logo, a photo) - the SAME ImageObject the
+Import Image command makes (via Ops::placeImage) - on the active canvas or
+`canvas=` (a sheet by name). The file's bytes are embedded in the document, so it
+stays self-contained. `at` (x, y mm) is the picture's top-left corner. `width` /
+`height` are mm; give one and the other follows the picture's aspect ratio, give
+neither for a sensible default (40 mm long side on a sheet). With both, the box is
+yours but obj['LockAspect'] still holds later width/height edits to the ratio.
+Example: dsc.ops.paperwork.place_image('logo.png', (10, 20), width=30, canvas='A1 Plan')
+
+## `schedule_table(columns: object = None, at: object = None, *, source: object = None, type: object = None, subtypes: bool = True, summarise: bool = True, name: str = '', filter: object = None, sort: object = None, group: object = None, preset: object = None, max_height: object = None) -> dsc.ScheduleTable`
 
 Place a LIVE ScheduleTable — the SAME table the Schedule panel's Insert-to-sheet
 button makes (Ops::createScheduleTable, live). It defines a saved query and drops
@@ -107,20 +177,48 @@ it marks itself out of date — call .update() on the returned object to re-fit 
   sort      a list of column identifiers (field / header) to sort by, ascending,
             or dicts/tuples ({'field','dir'} / (field, 'desc')).
   group     a single group-by key for the live table (empty = no grouping).
+  name      names both the saved query and the placed table (t.object.name), so
+            several tables on one sheet can be told apart.
   summarise True groups matching objects and adds a Count; False lists one row
             per object.
   preset    'instrument_schedule' or 'equipment_summary' — fills the definition
             before the other kwargs override it.
+  max_height mm; caps a flow column's height so surplus rows flow into
+            side-by-side columns on the same sheet (0 / omitted = one column,
+            however tall). Set it here to build a flowing table in one call.
 Returns a dsc.ScheduleTable: read .rows / .totals, check .out_of_date, .update(),
-read .size (mm) and .to_csv(path).
+read .size (mm) and .to_csv(path). Later, writing a LAYOUT attribute on the table
+object (t.object['MaxHeight'] = 440) re-fits it in place; dsc.ScheduleTable(obj)
+/ schedule_table_of(obj) re-wrap an existing table found by name.
 Example: t = dsc.ops.paperwork.schedule_table(preset='instrument_schedule')
          t = dsc.ops.paperwork.schedule_table(
                  columns=[{'field': '@type'}, {'field': 'Wattage', 'sum': True}],
-                 source={'class': 'Lighting Device'}, summarise=True)
+                 source={'class': 'Lighting Device'}, summarise=True,
+                 max_height=440)
+
+## `schedule_table_of(obj: object) -> dsc.ScheduleTable`
+
+Wrap an existing schedule table as a dsc.ScheduleTable so .rows / .size /
+.update() are reachable again — e.g. to re-fit a table placed by an earlier
+script whose returned wrapper is gone. `obj` is the table's dsc.Object or id
+(dsc.ScheduleTable(obj) is the equivalent constructor). Raises TypeError if it
+is not a schedule table.
+Example: t = dsc.ops.paperwork.schedule_table_of(
+             next(o for o in dsc.doc().objects(type='ScheduleTable')
+                  if o.name == 'Lighting Patch'))
+         t.object['MaxHeight'] = 440   # re-fits; t.update() also works
 
 ## `set_layout_slots(layout: object, slots: object) -> None`
 
 Replace a layout's slots (same dict form as title_block_layout()).
+
+## `set_title_block_logo(path: str) -> str`
+
+Set the document's shared title block LOGO from an image file (PNG / JPEG / WebP).
+The bytes are embedded in the document (the same store place_image uses) and every
+title block with a logo slot then shows it — one logo across all sheets, set once.
+Returns the stored asset id. Needs the app's document storage (raises headless).
+Example: dsc.ops.paperwork.set_title_block_logo(r'C:/art/company-logo.png')
 
 ## `tag_all(style: object, targets: object, *, viewport: object = None, offset: bool = True, model_scale: float = 1.0, canvas: object = None) -> dict`
 
@@ -152,6 +250,11 @@ Raises ValueError for a reference to a later or unknown slot.
 Example: dsc.ops.paperwork.title_block_layout('Standard', [
     {'id': 'A', 'part': title},
     {'id': 'B', 'part': revisions, 'relative_to': 'A', 'anchor': 'top-right'}])
+
+## `title_block_logo() -> object`
+
+The asset id of the document's shared title block logo, or None when none is set.
+Example: has_logo = dsc.ops.paperwork.title_block_logo() is not None
 
 ## `title_block_part(objects: object, name: str, *, origin: object = 'bottom-right', stretch: object = None, stretch_line: object = None, stretch_line_v: object = None, min_width: object = None, min_height: object = None, place: bool = False) -> object`
 

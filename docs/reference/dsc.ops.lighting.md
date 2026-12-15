@@ -2,6 +2,13 @@
 
 Lighting: place library fixtures and assign DMX patch / channel / unit numbers.
 
+## `accessory_types() -> list`
+
+The accessory slot types a fixture can offer: the built-in ones, then each
+registered one. Returns a list of dicts with key, title, families,
+max_count and registered (True for a script-registered type). A fixture
+with its own accessorySlots override lists that set, then the registered ones.
+
 ## `fixtures() -> list`
 
 Every patchable lighting fixture in the document, in document order — the
@@ -59,8 +66,27 @@ in order from the start. Needs the GUI host.
 Example: par = dsc.library.search('par', type='Lighting Device')[0]
          dsc.ops.lighting.place_fixtures_along(par, truss, count=6, margin=250)
 
+## `register_accessory_type(key: str, families: object = None, title: str = '', max_count: int = 1) -> None`
+
+Register a lighting-accessory slot type for this session. Every fixture then
+offers it in the Object Attributes Accessories '+' menu, and add_accessory()
+accepts its families. `key` is the slot's stable id (not a built-in slot such
+as 'gel'); `families` is a family name or a list of them (default: the
+title, else the key); `title` is the menu name; `max_count` how many the
+slot holds. Registering an existing key replaces it. Not saved with the
+document: run it from a startup script to have it every session. Raises
+ValueError for a bad key or count.
+Example: dsc.ops.lighting.register_accessory_type('scroller', 'Colour Scroller',
+         title='Colour Scroller')
+
 ## `renumber_units(start: int = 1, fixtures: object = None, sort: str = '', descending: bool = False) -> bool`
 
 Write the position `unitNumber` sequentially from `start` over the fixtures
 (all when None), in `sort` order (see patch). One undo step. Returns True
 when anything was written.
+
+## `unregister_accessory_type(key: str) -> bool`
+
+Remove a slot type registered with register_accessory_type. Accessories
+already fitted in it stay on their fixtures. Returns True when it was
+registered.

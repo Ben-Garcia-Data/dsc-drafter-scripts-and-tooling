@@ -85,7 +85,7 @@ Example: d.write_bytes(b'a,b\r\n1,2\r\n')
 ### `export(self: dsc.Data, path: str) -> str`
 
 Write the contents to a file at `path` (byte-for-byte; the folder must
-exist). Returns the path. File > Export > Data does the same.
+exist). Returns the path.
 Example: d.export(r'C:/Shows/out/patch.csv')
 
 

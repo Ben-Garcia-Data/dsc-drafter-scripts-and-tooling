@@ -1,6 +1,6 @@
 # dsc.Object
 
-Objects: attribute access, transform, typed Line / Circle / Text / Group / Layer / Class / Sheet (page setup) / Viewport / title blocks.
+Objects: attribute access, transform, typed Line / Circle / Text / Group / Layer / Class / Sheet (page setup) / Viewport / title blocks / fixture Accessory.
 
 ## class `Object`
 
@@ -55,14 +55,45 @@ Read an attribute, or `default` when the object has none by that name.
 Every attribute name this object carries.
 
 
-### `attributes(self: dsc.Object) -> dict`
+### `attributes(self: dsc.Object, *, empty: bool = False) -> dict`
 
-All attributes as a dict (public units).
+All set attributes as a dict (public units). Unset ones (None, '', empty
+lists) are left out unless empty=True; obj.get(name) reads any one.
 
 
 ### `describe(self: dsc.Object) -> list`
 
 One dict per attribute: name, unit, storage type, label/description/options when known.
+
+
+### `asset` (read-only)
+
+The definition asset this object was placed from, shared by every copy, or
+None when it isn't placed from one. asset.set(key, value) edits every copy;
+a per-object write (obj[key] = value) changes only this one and works only
+for a per-copy attribute: one the asset owns (a fixture's weight or wattage,
+shown read-only in Object Attributes) raises ReadOnlyError.
+
+
+### `set(self: dsc.Object, attribute: str, value: object) -> None`
+
+Set a SCHEMA attribute on an ASSET so every object placed from it updates
+(obj.asset.set('Width', 1000)); a non-schema key raises. asset[name] = value
+on a schema attribute does the same. On any other object it is the same as
+obj[name] = value (a per-object write).
+
+
+### `reset_attribute(self: dsc.Object, attribute: str) -> None`
+
+Drop this object's per-object override of a schema attribute and follow the
+asset's value again. No-op when the attribute wasn't overridden.
+
+
+### `make_unique(self: dsc.Object) -> object`
+
+Fork a private copy of this object's asset so later edits to it no longer
+affect other copies, and return the new asset as a dsc.Object. One undo
+step. Raises when the object isn't placed from a shared asset.
 
 
 ### `layer`
@@ -94,27 +125,49 @@ leaves its children).
 
 ### `visible`
 
-Shown on the canvas (the object's own flag; layers and classes can also hide it).
+Shown on the canvas. On an object it is the object's own flag (layers and
+classes can still hide it). On a dsc.Layer or dsc.Class it maps to the
+layer's / class's Visibility (the Layers / Classes panel eye toggle): reads
+True unless fully hidden, and setting False hides it, True shows it fully
+(clearing a greyed state). To grey instead, set obj['Visibility'] = 0.5.
 
 
 ### `locked`
 
-Locked against selection and editing on the canvas.
+Locked against selection and editing on the canvas. On a dsc.Layer it maps
+to the layer's Locked flag (the Layers panel padlock); classes and
+containers are not lockable and raise.
 
 
 ### `location`
 
-Origin (x, y, z) in mm, in the parent group's frame (world for top-level objects).
+Origin (x, y, z) in mm, in the parent frame (group or host truss; world for
+top-level objects). A fixture hung by its clamp reads and writes its mount
+point (where it meets the clamp) in the host truss frame: setting it drags
+the clamp as move() does (slides along the bar, re-hangs on a bar it lands
+on, or drops to the floor off any bar), and the fixture rides it.
 
 
 ### `rotation`
 
-Plan rotation in degrees, counter-clockwise.
+Plan rotation in degrees, counter-clockwise, in the parent frame. A fixture
+hung by its clamp reads and sets its pan about the clamp (its plan rotation
+in the host truss frame while the clamp hangs straight down); setting it
+turns the fixture about its mount point and the clamp stays on the bar. On
+a two-clamp bracket it lands on whichever of 0 / 180 is nearer.
 
 
 ### `world_location` (read-only)
 
 Origin in world space (mm), through any parent groups.
+
+
+### `total_weight` (read-only)
+
+A Lighting Device's total weight in kg: its own weight plus every
+fitted accessory's (a bracket's weight already carries its full
+hardware weight). Computed fresh on every read, never cached — None
+for any object that is not a Lighting Device.
 
 
 ### `material_color`
@@ -146,7 +199,7 @@ Plan bounding box (xmin, ymin, xmax, ymax) in world mm. A text reports its laid-
 
 The object's 3D bounding box in WORLD mm, or None when it has no 3D mesh.
 A dict {'min': (x, y, z), 'max': (x, y, z), 'size': (w, d, h), 'center':
-(x, y, z)} (plan Y up, Z up). Aggregates every SceneObject3D part of a
+(x, y, z)} (plan Y up, Z up); printing it shows only center and size. Aggregates every SceneObject3D part of a
 composite / group. Imported models report the bounds recorded at import
 (both single-part and multi-part — each part carries its own authored AABB).
 
@@ -182,14 +235,18 @@ The group this object belongs to, or None.
 
 ### `move(self: dsc.Object, dx: object, dy: object = None, dz: object = None) -> None`
 
-Move BY a delta (dx, dy, dz) mm. Accepts move(dx, dy[, dz]) or
+Move BY a world delta (dx, dy, dz) mm (a hung or grouped object moves
+that way in the drawing, whatever its host's rotation; a hung fixture's clamp
+slides along its bar, re-hangs on a bar it lands on, or drops to the floor
+off any bar, as a drag does). Accepts move(dx, dy[, dz]) or
 move((dx, dy[, dz])). Use move_to(...) to move to an absolute point.
 
 
 ### `move_to(self: dsc.Object, x: object, y: object = None, z: object = None) -> None`
 
-Move TO an absolute point: set the object's origin (its location) to
-(x, y[, z]) mm, in the parent group's frame (world for a top-level object).
+Move TO an absolute point: set the object's location to (x, y[, z]) mm, in
+the parent frame (group or host truss; world for a top-level object). A
+fixture hung by its clamp drags its mount point there (see `location`).
 z is kept if omitted. Accepts move_to(x, y[, z]) or move_to((x, y[, z])).
 
 
@@ -218,6 +275,63 @@ doc.model_space) puts the copy on that canvas instead of the active one.
 ### `delete(self: dsc.Object) -> None`
 
 Delete the object (and a group's members).
+
+
+### `accessories(self: dsc.Object) -> list`
+
+The fixture's accessories (clamps, brackets, gels, barndoors, ...), in slot
+order, as a list of dsc.Accessory. Only for a lighting fixture.
+Example: [(a.slot, a.family, a.model) for a in fixture.accessories()]
+
+
+### `add_accessory(self: dsc.Object, family_or_model: str, slot: object = None) -> object`
+
+Fit a new accessory to the fixture: `family_or_model` is a family name
+('Clamp', 'Gel', 'Barndoor', ...) or a built-in model name ('DSC Hook
+Clamp'); `slot` names the slot key when the fixture has more than one that
+takes it. Raises ValueError for a name that is not a built-in or
+registered (dsc.ops.lighting.register_accessory_type) family or model
+(never minting a class for a typo). Returns (accessory,
+None) on success. A mount (clamp/bracket) added to a fixture NOT currently
+hung by its mount fits nothing yet: it only remembers the choice for the
+next hang and returns (None, message) instead. Raises ValueError when
+refused outright (no such slot, or it is full). One undo step.
+Example: clamp, pending = fixture.add_accessory('Clamp')
+
+
+### `remove_accessory(self: dsc.Object, accessory: dsc.Object) -> None`
+
+Remove `accessory` (a dsc.Accessory fitted to this fixture) and delete it.
+Refused (ValueError) for the fixture's mount while it is hung by it — the
+hang decides whether a clamp is present; unhang the fixture first. One
+undo step.
+
+
+### `swap_accessory(self: dsc.Object, accessory: dsc.Object, model: str) -> object`
+
+Replace `accessory` with one of class `model` (a family or built-in model
+name — raises ValueError for anything else). Fits the slot's own default
+model for a bare family, the same rule add_accessory follows, in the same
+slot, list position and pose. Refused when `model`'s family differs from
+the one it replaces, unless the slot takes both (the mount slot: Clamp or
+Bracket). Returns (replacement, None) on success; a mount swap on a
+fixture NOT currently hung by it only remembers the choice and returns
+(None, message) instead. One undo step.
+
+
+### `mount_choice`
+
+The fixture's remembered mount accessory (its clamp/bracket family or
+model name), or None for the slot's default. The getter can return a USER
+class name (e.g. a renamed or custom accessory class an older edit or a
+merge left linked here) that the setter will then reject: the setter only
+accepts a known built-in family/model name, so read it back before
+assuming you can round-trip mount_choice = fixture.mount_choice. Raises
+ValueError for a name that isn't a known built-in family/model, or a
+family the mount slot doesn't take (e.g. 'Gel'). This is a PREFERENCE:
+setting it fits nothing now — it is the class the fixture's NEXT hang fits
+(restoring the clamp the user had). Use add_accessory/swap_accessory to
+change what is fitted right now.
 
 
 ## class `Line`
@@ -282,6 +396,19 @@ A group (or composite) of objects.
 ### `children` (read-only)
 
 Member objects (an ObjectSet).
+
+
+### `ungroup(self: dsc.Group) -> object`
+
+Dissolve this group (the Ungroup tool): members keep their world placement,
+land in the enclosing group (or top level) and this group is deleted.
+Returns the freed members as a list. One undo step.
+
+
+### `add(self: dsc.Group, objects: object) -> object`
+
+Add objects (an ObjectSet, list or one object) to this group without moving
+them. They must sit beside the group (same parent group and canvas).
 
 
 ## class `Layer`
@@ -414,7 +541,12 @@ A paperwork viewport — a masked window into the design on a sheet, made by
 dsc.ops.paperwork.create_viewport. frame_size resizes the paper frame;
 set_layer_visibility / set_class_visibility / set_department_visibility change
 the per-viewport overrides; SourceScale / SourceCenter (obj[...]) pan and
-rescale. A 3D viewport also carries CameraYaw / CameraPitch / CameraDistance.
+rescale. A 3D viewport also carries CameraYaw / CameraPitch / CameraDistance
+(all via obj[...]). Orthographic zoom is LINEAR: visible model height =
+0.828 * CameraDistance, so vp['CameraDistance'] *= 0.5 doubles the on-screen
+size and *= 2 halves it. fit() re-frames the camera to the content; call it
+after changing frame_size / CameraYaw / SourceScale rather than guessing a
+CameraDistance. An edit to any of these bumps the render on its own.
 
 ### `frame_size`
 
@@ -450,6 +582,16 @@ sheet is active, so use this (or dsc.app.wait_idle()) before a screenshot. A
 sheet screenshot already forces a synchronous render, so it is rarely needed.
 
 
+### `fit(self: dsc.Viewport, margin: float = 0.05) -> None`
+
+Zoom-to-fit a 3D viewport: re-frame the camera so the model's PROJECTED 3D
+extent fills the frame, centred, with a `margin` gap on each side (a fraction
+of the frame, default 0.05 = 5%). Call it after changing vp.frame_size,
+CameraYaw / CameraPitch, SourceScale or SourceCenter to re-fit. Orthographic
+zoom is otherwise linear: visible model height = 0.828 * CameraDistance, so
+halving CameraDistance doubles the on-screen size. Example: vp.fit(margin=0.1)
+
+
 ## class `TitleBlock`
 
 Subclass of `Group`.
@@ -462,8 +604,51 @@ or the project fields, so you don't have to unassign and reassign the layout.
 
 Rebuild this title block from its layout and the current field values —
 the same rebuild assigning the layout performs. Call it after editing a
-part's texts (layout.part(name).texts) or ProjectInfo fields.
+part's texts (layout.part(name).texts). Writing a project field through
+doc.project refreshes every title block for you, so you only need this
+after a direct part-text edit.
 Example: tb = dsc.ops.paperwork.assign_title_block(layout, sheet='Sheet 1'); tb.refresh()
+
+
+### `fields` (read-only)
+
+The field {tokens} this sheet's placed parts use (first-seen order). A SHARED
+token (project.*, revision) resolves document-wide from doc.project and is
+edited there, not per sheet; a PER-SHEET token (sheet.number, sheet.title,
+date, file.name, object.*) takes a per-sheet override. Read-only.
+
+
+### `field(self: dsc.TitleBlock, token: str) -> str`
+
+The value this sheet's title block resolves `token` to — a per-sheet override
+if set, else the shared (project.*/revision) or derived value. The {file.name}
+token resolves empty in a headless run.
+
+
+### `override(self: dsc.TitleBlock, token: str) -> object`
+
+This sheet's per-sheet override of `token`, or None when there is none. Use it
+to SEE a stale override of a now-shared field before clear_override() drops it.
+
+
+### `set_override(self: dsc.TitleBlock, token: str, value: object) -> None`
+
+Override `token` for THIS sheet only (value a string), or clear it (value None
+or ''). Per-sheet tokens (sheet number/title, date) are meant to be set here; a
+shared token (project.*, revision) is normally edited via doc.project, so set it
+here only for a deliberate one-sheet exception. One undo step; the block refreshes.
+
+
+### `clear_override(self: dsc.TitleBlock, token: str) -> None`
+
+Drop this sheet's per-sheet override of `token`, so it falls back to the shared
+(project.*/revision) or derived value — e.g. a stale override set before a field
+became document-shared. A no-op when there is no override. One undo step.
+
+
+### `overrides` (read-only)
+
+This sheet's per-sheet field overrides as a {token: value} dict.
 
 
 ## class `Layout`
@@ -500,4 +685,42 @@ The part's Text objects (dsc.Text), in order — editable via .html / .text.
 ### `name` (read-only)
 
 The part's name.
+
+
+## class `Accessory`
+
+Subclass of `Object`.
+
+A lighting fixture accessory (clamp, bracket, gel, barndoor, ...) fitted to a
+fixture. Really read-only: every inherited mutator it would otherwise get
+from dsc.Object (move/move_to/rotate, the location/rotation/scale
+properties, attribute assignment, delete) raises instead of acting on it.
+Add / remove / swap through the owning fixture's
+accessories()/add_accessory()/remove_accessory()/swap_accessory().
+
+### `family` (read-only)
+
+Accessory family, e.g. 'Clamp', 'Bracket', 'Gel'.
+
+
+### `model` (read-only)
+
+The accessory's class name: a built-in model name (e.g. 'DSC Hook
+Clamp') when fitted as one, else the bare family name.
+
+
+### `slot` (read-only)
+
+The fixture slot this accessory fills, e.g. 'mount', 'gel'.
+
+
+### `weight` (read-only)
+
+The accessory's weight in kg.
+
+
+### `fixture` (read-only)
+
+The fixture this accessory is fitted to (a dsc.Object), or None when
+orphaned.
 

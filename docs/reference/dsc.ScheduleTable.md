@@ -7,6 +7,10 @@ Live schedule tables: read rows / totals, re-fit with update(), export to CSV �
 A placed, LIVE schedule table (dsc.ops.paperwork.schedule_table). Its values
 track the document; read them with .rows / .totals, re-fit its structure with
 .update() when .out_of_date, and export with .to_csv(). Sizes are mm.
+dsc.ScheduleTable(obj) (or schedule_table_of(obj)) wraps an EXISTING table
+object / id — e.g. one found by name — so .update() is reachable again.
+Writing a LAYOUT attribute on the table object (t.object['MaxHeight'] = 440)
+re-fits it in place, flowing surplus rows into side-by-side columns.
 
 ### `id` (read-only)
 

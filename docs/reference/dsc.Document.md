@@ -1,6 +1,6 @@
 # dsc.Document
 
-A drawing: queries, selection, layers, classes, sheets, transactions, save.
+A drawing: queries, selection, layers, classes, sheets, project fields, transactions, save.
 
 ## class `Document`
 
@@ -12,21 +12,36 @@ with doc.transaction('Name'): ... — one named undo step. An exception inside
 the block undoes it (objects it created are removed) and propagates.
 
 
-### `objects(self: dsc.Document, type: object = None, layer: object = None, cls: object = None, canvas: object = None, name: object = None) -> dsc.ObjectSet`
+### `group(self: dsc.Document, objects: object, name: object = None) -> object`
+
+Group two or more objects under a new dsc.Group (the Group tool / Ctrl+G),
+reparenting each so nothing visually moves. `name` labels the group. Members
+must share the same parent group and canvas. Returns the group; undo with
+group.ungroup(). Example: g = doc.group(doc.selection, 'Roadster')
+
+
+### `objects(self: dsc.Document, type: object = None, layer: object = None, cls: object = None, canvas: object = None, name: object = None, within: object = None, top_level: bool = False) -> dsc.ObjectSet`
 
 Drawing objects, optionally filtered by type name ('Line', 'LightingDevice'),
-layer and class. Without `type`, layers/classes/containers are excluded.
+layer and class. layer=/cls= take a dsc.Layer/dsc.Class, an id, or a NAME
+(case-insensitive; a class also by its dashed path), like create_viewport.
+Without `type`, layers/classes/containers are excluded.
 By DEFAULT returns objects on EVERY canvas (the model space and all sheets).
 canvas= narrows to one canvas: doc.model_space, a sheet, or a sheet name
 (case-insensitive, like doc.sheet()). name= is a case-insensitive glob on the
 object's label ('Box Corner*', '*coupler*') that COMBINES with the other
 filters, so doc.objects(type='SceneObject3D', name='Box Corner*') selects only
 the meshes and never a viewport that shares the name prefix.
+within=(xmin, ymin, xmax, ymax) mm keeps objects whose plan bounds touch that
+rect; top_level=True drops group / composite members and library-asset
+geometry. To read the result,
+print(objs.table()) rather than a print() per object: one short row each.
 
 
 ### `get(self: dsc.Document, id: str) -> object`
 
-The object with this id, or None.
+The object with this id, or None. A unique id prefix of 6+ characters (as
+ObjectSet.table() prints) also works.
 
 
 ### `selection` (read-only)
@@ -93,9 +108,20 @@ Example: doc.export_sheets(combined=True, filename='Lighting Set')
 The design canvas (model space) — the canvas new objects go on by default.
 
 
+### `project` (read-only)
+
+The document's project fields (a dict-like dsc.ProjectFields) that title
+blocks resolve for {project.*} / {revision}: doc.project['name'], Client,
+Venue, Drawn By, Checked By, Company, Revision, plus any custom fields.
+Writing a field refreshes every title block in one undo step. This is the
+same storage the Project Info editor uses.
+Example: doc.project['name'] = 'Headline Concert'; doc.project['venue'] = 'O2'
+
+
 ### `active_canvas` (read-only)
 
-The canvas new objects go on right now: doc.model_space, a sheet, or None.
+The canvas new objects go on right now: doc.model_space (the design
+canvas) by default, or a sheet while a doc.on_canvas(sheet) block is open.
 
 
 ### `on_canvas(self: dsc.Document, canvas: object) -> dsc.CanvasContext`
@@ -167,13 +193,19 @@ Unsaved changes?
 
 ### `save(self: dsc.Document) -> None`
 
-Save (File > Save). Runs after the script finishes.
+Save (File > Save). Runs after the script finishes (or at a later
+dsc.app.new(), still on this document); skipped with a warning if this
+document is no longer the active one then. A drawing never saved before
+opens the Save As dialog after the script, so dsc.app.new() raises while
+such a save is queued - use save_as(path) instead.
 
 
 ### `save_as(self: dsc.Document, path: str) -> None`
 
 Save to a new .DSC file with no dialog (File > Save As); the document then
-lives at that path. Runs after the script finishes. Save a document set up with
+lives at that path. Runs after the script finishes (or at a later
+dsc.app.new(), still on this document; skipped with a warning if this
+document is no longer the active one then). Save a document set up with
 units, classes, sheets and a title block to make a template.
 Example: doc.save_as(r'C:/Templates/Metric A3.DSC')
 
@@ -222,6 +254,89 @@ include_scenery=False leaves out stage / set / venue models. A missing folder is
 created. Returns {'path', 'counts': {'fixtures', 'trusses', 'hoists', ...},
 'warnings', 'notes'}; raises if the export fails. GUI-host only.
 Example: doc.export_mvr(r'C:/out/rig.mvr', objects=doc.objects(type='LightingDevice'))
+
+
+### `equipment_list(self: dsc.Document, *, objects: object = None, group_by: str = 'category', accessories: object = False, visible_only: bool = True) -> list`
+
+The equipment list File > Export > Equipment List shows, as a list of dicts - one
+per line item: section, header (a family header such as 'Truss', else ''),
+category, make, model, part_number, size, width / depth / height (mm, None when
+unknown), weight (kg, None when unknown), quantity and accessories (sub-lines of
+the same shape). Identical items merge into one counted line; placed custom
+assets list under category 'Custom Asset'. `objects` (an ObjectSet / list) limits
+it to those objects, else the whole design. group_by: 'category' (default),
+'department', 'layer', 'position' or 'none'. accessories: False (default), True
+for every family, or a list of family names ('Barndoor', 'Gel', ...; any case -
+an unknown family raises ValueError).
+visible_only=True leaves out what the drawing hides (object types, departments,
+design layers, hidden objects).
+Example: for l in doc.equipment_list(): print(l['quantity'], l['model'])
+
+
+### `export_equipment_list(self: dsc.Document, path: str, *, objects: object = None, group_by: str = 'category', accessories: object = False, visible_only: bool = True, title: object = None) -> dict`
+
+Export the equipment list to a CSV file, no dialog - the same file as
+File > Export > Equipment List > Export CSV: title rows, then Section (when
+grouped), Make, Model, Part No, Size, Width, Depth, Height, Weight (kg), Fitted To,
+Qty, and a Total row. Takes the same objects / group_by / accessories /
+visible_only arguments as equipment_list(); `title` heads the file (default: the
+project name). A missing folder is created; an existing file is overwritten.
+Returns {'path', 'counts': {'lines', 'items'}, 'warnings', 'notes'}.
+Example: doc.export_equipment_list(r'C:/out/kit.csv', group_by='department')
+
+
+### `export_model(self: dsc.Document, path: str, *, format: str = 'glb', selection_only: bool = False, visible_only: bool = True, layers: object = None, departments: object = None, classes: object = None, object_types: object = None, group_by: object = None) -> dict`
+
+Export the 3D model to a binary glTF 2.0 file (.glb), no dialog - the same
+output as File > Export > 3D Model. Exports what the 3D view shows (extrusions,
+imported meshes, fixtures, trusses incl. braces, soft goods, stage parts) in
+metres, Y-up, each object a node with its base material colour. `format` is
+'glb' (FBX is a planned follow-up). `selection_only=True` exports the current
+selection; `visible_only=True` skips hidden layers/classes/departments;
+`layers` / `departments` / `classes` / `object_types` are name lists that, when
+given, restrict the export to those (empty/None = all); an unknown layer/
+department/class name simply matches nothing, but an unknown `object_types`
+entry raises ValueError (with a did-you-mean) since type names are a fixed,
+known set; `group_by='layer'` nests nodes under a parent node per design layer.
+A missing folder is created.
+Returns {'path', 'counts': {'objects', 'meshes', 'triangles', 'materials'},
+'warnings', 'notes'}; raises if the export fails. GUI-host only.
+Example: doc.export_model(r'C:/out/rig.glb', visible_only=True, group_by='layer')
+
+
+## class `ProjectFields`
+
+The document's project fields — the values that title blocks resolve for the
+{project.*} and {revision} tokens (Project Name, Client, Venue, Drawn By,
+Checked By, Company, Revision). Use it like a dict: doc.project['name'] reads a
+field and doc.project['name'] = 'Headline Concert' writes it, refreshing every
+title block in ONE undo step. The seven standard keys ('name', 'client',
+'venue', 'drawnBy', 'checkedBy', 'company', 'revision') are always present;
+any other key is a custom field, created on first write and read back as
+{project.<name>}. Keys are case-insensitive and ignore spaces / underscores
+('Drawn By' == 'drawnBy'). Stored on the document's ProjectInfo singleton —
+the same place the Project Info editor writes.
+
+### `get(self: dsc.ProjectFields, key: str, default: str = '') -> str`
+
+The field's value, or `default` when the key is neither a standard field nor
+an existing custom field (never raises).
+
+
+### `keys(self: dsc.ProjectFields) -> list[str]`
+
+The readable field keys: the seven standard keys then any custom fields.
+
+
+### `update(self: dsc.ProjectFields, values: dict) -> None`
+
+Set several fields from a dict in ONE undo step, refreshing title blocks once.
+Example: doc.project.update({'name': 'Headline Concert', 'drawnBy': 'BG'})
+
+
+### `to_dict(self: dsc.ProjectFields) -> dict`
+
+All field keys and values as a plain dict.
 
 
 ## class `Transaction`
