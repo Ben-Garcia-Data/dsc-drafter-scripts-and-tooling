@@ -211,18 +211,13 @@ The file stores **internal units**. These are not the `dsc` API units in
 
 - The "Unit" column of `object-types.md` tells you which attributes are
   lengths, points or angles. A blank unit means the API passes the value through
-  unchanged. The geometric attributes below have a blank unit but are still
-  stored in internal units (su, Y down, or radians). Convert them as in the
-  table above:
-  - su points/vectors (Y down): `Rectangle.Corner1`/`Corner2`; `Point1`/`Point2`
-    on linear and aligned dimensions; `Endpoint1SourceCoordinate` /
-    `Endpoint2SourceCoordinate` on dimensions; `DataTagInstance.AttachLocal`
-    and `TagOffset`; `SceneObject3D.MeshEdges`; `OriginOffset` on rig members
-    and assets
-  - su lengths: ellipse semi-axes; `LeaderShoulder`, `LeaderMarkerSize`,
-    `LeaderObjectGap` on annotations
-  - `LeaderBend`: su in the leader's chord frame (x along the chord, y across it)
-  - radians: `LightingDevice` `PanMin`, `PanMax`, `TiltMin`, `TiltMax`
+  unchanged (flags, counts, enums, text). Every geometric attribute, including
+  local-frame ones (`Corner1`/`Corner2`, `Point1`/`Point2`, `AttachLocal`,
+  `TagOffset`, `LeaderBend` in the leader's chord frame, `OriginOffset`,
+  `MeshEdges`, ellipse semi-axes, leader shoulder / marker size / object gap,
+  `LightingDevice` `PanMin`/`PanMax`/`TiltMin`/`TiltMax`), is converted by the API
+  as in the table above. A stored file holds su, Y down and radians for all of them.
+  A local vector converts like a point (scale + Y flip) with no origin shift.
 - *Arc angles:* θ is the usual counter-clockwise plan angle, so the public
   value is +deg θ, with no sign change.
 - *`DimLineAngle`:* the measurement direction is `(cos θ, sin θ)` in stored
